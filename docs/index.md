@@ -2,3 +2,5 @@
 ## Guía de uso
 ### Tabla de contenidos
 1. [Script verifica caminos](ayuda_verifica_caminos.md)
+### Visores
+1. [Caminos sonda 65242](./path_21663013801/65242.html)  
