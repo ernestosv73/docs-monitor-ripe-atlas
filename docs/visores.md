@@ -20,6 +20,15 @@ Paneles de visualización caminos sondas.
 
     Paneles de visualizacíon.
 
-    [:octicons-play-24: Sonda 30192](path_223088523/30192.html){ target=_blank }    
+    [:octicons-play-24: Sonda 30192](path_223088523/30192.html){ target=_blank }
+
+-   :material-lan-connect:{ .lg .middle } **3. Medición 223088559**
+
+    ---
+
+    Paneles de visualizacíon.
+
+    [:octicons-play-24: Sonda 65724](path_223088559/65724.html){ target=_blank }  
+    
 
 </div>
