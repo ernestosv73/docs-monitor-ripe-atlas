@@ -10,6 +10,6 @@ Paneles de visualización caminos sondas.
 
     Panel de visualizacíon.
 
-    [:octicons-play-24: Abrir animación](visores/65242.html){ target=_blank }
+    [:octicons-play-24: Abrir animación](path_216630138/65242.html){ target=_blank }
 
 </div>
