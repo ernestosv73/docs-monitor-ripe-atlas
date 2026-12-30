@@ -2,5 +2,7 @@
 ## Guía de uso
 ### Tabla de contenidos
 1. [Script verifica caminos](ayuda_verifica_caminos.md)
-### Visores
-1. [Caminos sonda 65242](path_216630138/65242.html)  
+### Visores medición 216630138
+1. [Caminos sonda 65242](path_216630138/65242.html)
+2. [Caminos sonda 64447](path_216630138/64447.html)
+3. [Caminos sonda 1017158](path_216630138/1017158.html) 
