@@ -135,4 +135,7 @@ nav:
   - 🏠 Inicio: index.md
   - 📖 Contenido:
     - 1. Script verifica caminos: ayuda_verifica_caminos.md
+  - 📚 Visores:
+    - Menú de visores: visores.md    # Debe ir primero: es la página que abre la pestaña
+    - 1. Visor sonda 65242: 65242.html    
     
