@@ -137,7 +137,8 @@ nav:
     - 1. Script verifica caminos: ayuda_verifica_caminos.md
   - 📚 Visores:
     - Menú de visores: visores.md    # Debe ir primero: es la página que abre la pestaña
-    - 1. Visor sonda 65242: 65242.html    
-    - 2. Visor sonda 64447: 64447.html
-    - 3. Visor sonda 1017158: 1017158.html    
+    - Medición 216630138:
+      - 1. Visor sonda 65242: path_216630138/65242.html
+      - 2. Visor sonda 64447: path_216630138/64447.html
+      - 3. Visor sonda 1017158: path_216630138/1017158.html  
     
