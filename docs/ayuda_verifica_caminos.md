@@ -1,8 +1,7 @@
 # Guía de interpretación de la salida de `verifica_caminos.py`
 
-**Nivel de detalle:** Conceptual. Explica *qué significa* cada término que aparece en la salida por CLI y en los CSV.
-
-**Convenciones:** Todas las fechas son UTC. Los conceptos generales se ilustran con la **medición 216630138**. Dos casos especiales que esa medición no contiene se explican aparte, en la sección 12, con las otras dos mediciones.
+**Nivel de detalle:** conceptual. Explica *qué significa* cada término que aparece en la salida por CLI y en los CSV, sin describir cómo lo calcula el script.
+**Convenciones:** todas las fechas son UTC. Los conceptos generales se ilustran con la **medición 216630138**. Dos casos especiales que esa medición no contiene se explican aparte, en la sección 12, con las otras dos mediciones.
 
 ---
 
@@ -10,7 +9,7 @@
 
 Para cada sonda, `verifica_caminos.py` lee el JSON de Path Analysis (una traza por ciclo de medición) y responde, con una sola sonda, tres preguntas:
 
-1. ¿Por qué redes (AS e IXP) llega la sonda al destino y con qué persistencia (tiempo de permanencia) usa cada camino?
+1. ¿Por qué redes (AS e IXP) llega la sonda al destino y cuánto tiempo usa cada camino?
 2. ¿Cuándo cambia de camino y esos cambios son sostenidos o temporales?
 3. ¿Cuándo no llega al destino y qué pasa en esos momentos?
 
@@ -167,7 +166,7 @@ Cada tramo recibe una clase de persistencia según su duración y si es modal:
 No cuentan como ciegos:
 
 - Un silencio rodeado por el mismo token (`AS14259 -> * -> AS14259`), porque no oculta ningún AS.
-- Los **hops ciegos estructurales**: posiciones que no responden en casi todos los ciclos de la sonda (por ejemplo, un CPE). Son una propiedad de la sonda y no una falla. La salida los lista como `Hops ciegos estructurales`.
+- Los **hops ciegos estructurales**: posiciones que no responden en casi todos los ciclos de la sonda (por ejemplo, un CPE o gateway doméstico). Son una propiedad de la sonda y no una falla. La salida los lista como `Hops ciegos estructurales`.
 
 **Ejemplos (msm 216630138):**
 
@@ -322,6 +321,7 @@ Su camino es `IXP:PIT Sant -> AS52304`. Antes y después (9 hops) era `AS14259 -
 
 - Es un cambio real de salida (de Gtd al IXP de PIT Santiago, vía el router de VTR), pero el origen de la traza sigue siendo la sonda, no el IXP.
 - El visor por sonda marca esos tramos con la etiqueta **"sin AS propio"** y muestra el hostname del hop del IXP al pasar el mouse.
+- El grafo de caminos del visor parte de un nodo **"Sonda"** (origen de la traza). Una arista punteada gris lleva hasta el primer AS/IXP (el acceso, con hops privados o silenciosos), de modo que `AS14259` y `IXP:PIT Sant` aparecen como dos salidas alternativas de la misma sonda. Al elegir un bloque, una tira debajo del grafo muestra la **traza hop por hop** del camino: para el del IXP, `192.168.2.1`, un hop sin respuesta, `192.168.227.78`, `45.68.16.208` (IXP) y el destino.
 - En la comparación entre sondas, el origen se dibuja con el AS real de la sonda y el acceso hacia el primer token se muestra con una arista punteada gris. Además, el nivel N3 (que ignora los IXP) ve esta ventana como `DIRECTO` antes, durante y después: el cambio solo se distingue en N2.
 - La firma de ingreso también lo confirma (`192.168.227.78 > 45.68.16.208`, 23 h, 11,1 ms; sección 11).
 
