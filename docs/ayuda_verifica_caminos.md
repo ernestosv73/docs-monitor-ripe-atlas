@@ -1,15 +1,15 @@
 # Guía de interpretación de la salida de `verifica_caminos.py`
 
-**Nivel de detalle:** conceptual. Explica *qué significa* cada término que aparece en la salida por CLI y en los CSV, sin describir cómo lo calcula el script.
+**Nivel de detalle:** conceptual. Explica *qué significa* cada término que aparece en la salida por CLI y en los CSV.
+
 **Convenciones:** todas las fechas son UTC. Los conceptos generales se ilustran con la **medición 216630138**. Dos casos especiales que esa medición no contiene se explican aparte, en la sección 12, con las otras dos mediciones.
 
 ---
 
-## 1. Qué hace el script
-
+## 1. Metodología aplicada
 Para cada sonda, `verifica_caminos.py` lee el JSON de Path Analysis (una traza por ciclo de medición) y responde, con una sola sonda, tres preguntas:
 
-1. ¿Por qué redes (AS e IXP) llega la sonda al destino y cuánto tiempo usa cada camino?
+1. ¿Por qué redes (AS e IXP) llega la sonda al destino y con qué persistencia (tiempo de permanencia) usa cada camino?
 2. ¿Cuándo cambia de camino y esos cambios son sostenidos o temporales?
 3. ¿Cuándo no llega al destino y qué pasa en esos momentos?
 
@@ -183,9 +183,13 @@ No cuentan como ciegos:
   | 16 | destino | 27678 | `AS27678` |
 
   Entre `AS16814` y `AS6762`, y entre `AS6762` y `AS52468`, hay hops silenciosos. Podría haber otro AS intermedio que no se ve, y eso es lo que significa un ciego. Como pasa en los 11 ciclos, el CLI muestra `[CIEGOS 11/11 = 100.00%]`. En cambio, el camino principal de la misma sonda (tramo #5, 524 ciclos) casi no tiene silencios entre tokens distintos: `[CIEGOS 6/524 = 1.15%]`. (El hop 6 es el hop estructural de esta sonda y no se cuenta como ciego.)
+  
 - **Variante con el tiempo (sonda 64447).** El hop 7, el router de NIC (`2001:1398:32:177::31`, sin ASN), responde hasta el 10-20 04:33. Desde las 05:03 queda en silencio y deja un `*` entre `AS14259` y el destino `AS27678`. Sus tramos pasan de ~0 % a ~100 % de ciegos aunque el camino AS no cambia. Este caso se retoma en la sección 11.
+ 
 - **Estructural:** la salida los indica por posición. 1017158 tiene el hop 6, 30192 el hop 2 y 60598 los hops 4 y 5. Las otras cuatro sondas no tienen ninguno. Un hop estructural no suma a `CIEGOS`.
+ 
 - **Muy ciego:** 60598 tiene ciegos en 98,23 % de sus ciclos alcanzados. Su AS-path podría estar incompleto, y por eso conviene tomar con cautela las comparaciones que lo incluyan.
+ 
 - **Ciego en un alterno:** 1017158, tramo #6: `[CIEGOS 11/11 = 100.00%]` en el camino `…AS6762 -> AS52468 -> AS18747…` del 10-19. Todo el desvío tiene al menos un hop sin respuesta.
 
 **Caminos equivalentes.** Cuando un camino se repite con y sin un hop silencioso (o con un token IXP que solo a veces responde), el script los trata como el mismo camino y reasigna esos ciclos a la variante más frecuente. La salida lo informa en `CAMINOS EQUIVALENTES`, y el campo `ciclos_reasignados` de los tramos cuenta cuántos ciclos se reasignaron.
