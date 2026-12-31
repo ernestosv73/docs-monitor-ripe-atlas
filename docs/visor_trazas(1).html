@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Visor de trazas · RTT, ingreso y firmas, hops</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--line:#dfe4ec;--ink:#1c2330;--mut:#5b6678;--acc:#2563eb;--warn:#b45309;--sel:#fff3c4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#1f2a3d;color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+header h1{font-size:15px;margin:0;font-weight:700}header .sub{color:#b8c4d8;font-size:12px}
+.wrap{max-width:1500px;margin:0 auto;padding:14px 18px 40px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:14px;overflow:hidden}
+.panel>h2{margin:0;padding:9px 14px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;background:#eef1f6;border-bottom:1px solid var(--line);color:#38445a}
+.pb{padding:10px 14px}
+.drop{border:2px dashed #9fb0c9;border-radius:8px;padding:22px;text-align:center;color:var(--mut);background:#fafbfe}
+.drop.over{background:#eaf1ff;border-color:var(--acc)}
+.drop b{color:var(--ink)}
+button,.btn{font:inherit;border:1px solid #b8c2d3;background:#fff;border-radius:5px;padding:4px 10px;cursor:pointer}
+button:hover,.btn:hover{background:#eef3fb}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.kv{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--mut)}.kv b{color:var(--ink)}
+table{border-collapse:collapse;width:100%}th,td{padding:4px 8px;border-bottom:1px solid #edf0f5;text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#4a566b;background:#f7f9fc;position:sticky;top:0}
+tr.clk{cursor:pointer}tr.clk:hover td{background:#f3f7ff}tr.sel td{background:var(--sel)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}.c{color:#6d28d9;font-size:11px}.silent{color:var(--warn)}
+.tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;border:1px solid #cbd5e4;background:#f1f4f9;color:#3b475c}
+.tag.ok{background:#e6f6ec;border-color:#9fd4b1;color:#116530}.tag.bad{background:#fdecec;border-color:#f0b4b4;color:#a31515}.tag.sig{background:#fff3c4;border-color:#e6c85a;color:#6b5200}
+.chip{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.scroll{max-height:360px;overflow:auto}
+.note{color:var(--mut);font-size:12px;margin-top:6px}
+canvas{display:block;width:100%;cursor:crosshair}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px}.legend span{cursor:pointer}.legend span.dim{opacity:.35}
+.hide{display:none}
+input[type=file]{display:none}
+</style></head><body>
+<header><h1>Visor de trazas</h1><span class="sub">RTT al destino · ingreso al destino y firmas · hops — complemento de verifica_caminos.py · todo se procesa en este navegador</span></header>
+<div class="wrap">
+
+<div class="panel"><h2>Archivos</h2><div class="pb">
+  <div id="drop" class="drop"><b>Arrastre aquí</b> el <b>.json</b> de Path Analysis de una sonda y, opcionalmente, su <b>ingreso_msm&lt;m&gt;_probe&lt;p&gt;.csv</b><br>
+    <span class="note">o use los botones</span>
+    <div class="row" style="justify-content:center">
+      <label class="btn">Cargar .json<input id="fjson" type="file" accept=".json,application/json"></label>
+      <label class="btn">Cargar ingreso .csv<input id="fcsv" type="file" accept=".csv,text/csv"></label>
+    </div>
+  </div>
+  <div id="info" class="kv hide" style="margin-top:10px"></div>
+  <div id="msg" class="note"></div>
+</div></div>
+
+<div id="main" class="hide">
+
+<div class="panel"><h2>1 · RTT al destino por ciclo</h2><div class="pb">
+  <div class="row">
+    <span class="note">Arrastre sobre el gráfico para ampliar una ventana; clic en un punto para ver ese ciclo en el panel de hops.</span>
+    <button id="bReset">Restablecer vista</button><button id="bLog">Escala log</button><button id="bClr">Quitar selección</button>
+    <span id="vwin" class="note"></span>
+  </div>
+  <canvas id="cv" height="300"></canvas>
+  <div id="legend" class="legend"></div>
+  <div class="note">La línea une el RTT de los ciclos alcanzados. La franja de color bajo el gráfico indica la firma de ingreso de cada ciclo (rojo = no alcanzó el destino). La línea punteada es la mediana de la firma principal. Al elegir una firma se marcan sus ciclos sobre la línea.</div>
+</div></div>
+
+<div class="panel"><h2>2 · Ingreso al destino y firmas</h2><div class="pb">
+  <div class="note" style="margin:0 0 6px">Firma = IP de los dos últimos hops que respondieron antes del destino. Clic en una fila para resaltarla en el gráfico y en el panel de hops.</div>
+  <div class="scroll"><table id="tFirmas"></table></div>
+  <div id="csvResumen" class="note"></div>
+  <div class="row"><b>Episodios</b> <span class="note">(ciclos consecutivos con la misma firma; un ciclo sin alcance corta el episodio)</span>
+    <label><input type="checkbox" id="chkVista"> solo los de la ventana visible</label></div>
+  <div class="scroll"><table id="tEp"></table></div>
+</div></div>
+
+<div class="panel"><h2>3 · Hops</h2><div class="pb">
+  <div class="row">
+    <button id="bAgg" class="on">Agregado</button><button id="bCyc">Un ciclo</button>
+    <button id="bPrev">◀</button><button id="bNext">▶</button>
+    <span id="hsel" class="note"></span>
+  </div>
+  <div class="scroll" style="max-height:520px"><table id="tHops"></table></div>
+  <div id="hnote" class="note"></div>
+</div></div>
+
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const med=a=>{ if(!a.length) return null; const b=[...a].sort((x,y)=>x-y), m=b.length>>1; return b.length%2?b[m]:(b[m-1]+b[m])/2; };
+const f1=x=>x==null?'':x.toFixed(1);
+const pct=x=>(x>=.9995&&x<1?'99.99':(x*100).toFixed(x>=.995&&x<1?2:(x===1?0:1)))+'%';
+const fmt=ts=>new Date(ts*1000).toISOString().slice(0,16).replace('T',' ');
+const PAL=['#2563eb','#16a34a','#dc2626','#9333ea','#ea580c','#0891b2','#ca8a04','#db2777','#4b5563'];
+const S={cy:[],ep:[],fm:[],csv:null,target:'',itv:1800,view:null,selF:null,selC:null,selE:null,mode:'agg',log:false,col:{}};
+
+// ---------- utilidades de red (misma definición que verifica_caminos.py) ----------
+function prefijo(ip){ if(!ip) return null;
+  if(ip.includes(':')){ let [a,b]=ip.split('::'); const A=a?a.split(':'):[], B=b!==undefined&&b?b.split(':'):[]; if(b===undefined&&A.length!==8) return null;
+    const full=b===undefined?A:[...A,...Array(Math.max(0,8-A.length-B.length)).fill('0'),...B]; return 'v6:'+full.slice(0,3).map(x=>parseInt(x||'0',16)).join(':'); }
+  const o=ip.split('.'); return o.length===4?'v4:'+o.slice(0,3).join('.'):null; }
+function alcanzado(path,target){ const u=path[path.length-1]; if(!u||!u.ip||u.rtt==null) return false;
+  if(!target) return true; if(u.ip===target) return true; const a=prefijo(target), b=prefijo(u.ip); return !!a&&a===b; }
+function firmaDe(path){ const pv=path.slice(0,-1).filter(h=>h.ip); const ips=pv.slice(-2).map(h=>h.ip); return ips.length?ips.join(' > '):'SIN_HOPS_PREVIOS'; }
+const tokH=h=>h.asn?('AS'+h.asn):(h.ixp?('IXP:'+h.ixp):'');
+function caminoDe(path){ const t=[]; path.forEach(h=>{ if(!h.ip) return; const k=tokH(h); if(k&&t[t.length-1]!==k) t.push(k); }); return t.join(' -> '); }
+const esPriv=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|169\.254\.|127\.)/.test(ip)||/^(f[cd][0-9a-f]{2}:|fe80:)/i.test(ip);
+
+// ---------- carga ----------
+function csvParse(txt){ const rows=[]; let r=[],c='',q=false; for(let i=0;i<txt.length;i++){ const ch=txt[i];
+    if(q){ if(ch==='"'){ if(txt[i+1]==='"'){c+='"';i++;} else q=false; } else c+=ch; }
+    else if(ch==='"') q=true; else if(ch===','){ r.push(c); c=''; } else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&txt[i+1]==='\n') i++; r.push(c); c=''; if(r.length>1||r[0]!=='') rows.push(r); r=[]; } else c+=ch; }
+  if(c!==''||r.length){ r.push(c); rows.push(r); } const h=rows.shift()||[]; return rows.map(x=>Object.fromEntries(h.map((k,i)=>[k.trim(),x[i]]))); }
+function cargarCSV(txt,name){ const rows=csvParse(txt); const need=['inicio','fin','ciclos','ingreso'];
+  if(!rows.length||need.some(k=>!(k in rows[0]))){ $('#msg').innerHTML='<span class="tag bad">CSV no reconocido</span> '+esc(name)+': se esperan las columnas '+need.join(', ')+' (archivo ingreso_msm&lt;m&gt;_probe&lt;p&gt;.csv).'; return; }
+  S.csv=rows.map(r=>({inicio:r.inicio.trim(),fin:r.fin.trim(),ciclos:+r.ciclos,ingreso:r.ingreso.trim(),rtt:r.rtt_mediano_ms===''||r.rtt_mediano_ms==null?null:+r.rtt_mediano_ms,name}));
+  S.csvName=name; if(S.cy.length) render(); else $('#msg').textContent='CSV cargado ('+rows.length+' filas): falta el .json.'; }
+function cargarJSON(txt,name){ let d; try{ d=JSON.parse(txt); }catch(e){ $('#msg').innerHTML='<span class="tag bad">JSON inválido</span> '+esc(name); return; }
+  const trs=(d.traceroutes||[]).filter(t=>t.path&&t.path.length).map(t=>({...t,timestamp:t.timestamp>1e11?t.timestamp/1000:t.timestamp})).sort((a,b)=>a.timestamp-b.timestamp);   // epoch en s (o en ms, se normaliza)
+  if(!trs.length){ $('#msg').innerHTML='<span class="tag bad">Sin trazas</span> '+esc(name)+' no contiene "traceroutes".'; return; }
+  let target=d.targetIp||d.destinationIp||d.dst_addr||d.target||'';
+  if(!target){ const m={}; trs.forEach(t=>{ const u=t.path[t.path.length-1]; if(u.ip&&u.rtt!=null) m[u.ip]=(m[u.ip]||0)+1; }); target=(Object.entries(m).sort((a,b)=>b[1]-a[1])[0]||[''])[0]; }
+  S.target=target; S.msm=d.measurementId; S.probe=d.sourceProbeId; S.file=name;
+  const ts=trs.map(t=>t.timestamp), df=[]; for(let i=1;i<ts.length;i++) df.push(ts[i]-ts[i-1]); S.itv=Math.round(med(df)||1800);
+  S.cy=trs.map((t,i)=>{ const alc=alcanzado(t.path,target); return {i,ts:t.timestamp,dt:String(t.datetime).slice(0,19).replace('T',' '),alc,
+     firma:alc?firmaDe(t.path):'NO_ALCANZADO',rtt:alc&&t.path[t.path.length-1].rtt>0?t.path[t.path.length-1].rtt:null,n:t.path.length,path:t.path}; });
+  S.view=null;S.selF=null;S.selC=null;S.selE=null;S.mode='agg'; calcular(); render(); }
+
+function calcular(){
+  const cy=S.cy; S.ep=[]; let cur=null;
+  cy.forEach(c=>{ if(!c.alc){ cur=null; return; } if(cur&&cur.firma===c.firma){ cur.fin=c.dt; cur.tsf=c.ts; cur.cs.push(c); } else { cur={firma:c.firma,ini:c.dt,fin:c.dt,tsi:c.ts,tsf:c.ts,cs:[c]}; S.ep.push(cur); } });
+  S.ep.forEach(e=>{ e.n=e.cs.length; e.rtt=med(e.cs.map(c=>c.rtt).filter(x=>x>0)); const m={}; e.cs.forEach(c=>{ const k=caminoDe(c.path); m[k]=(m[k]||0)+1; }); e.camino=Object.entries(m).sort((a,b)=>b[1]-a[1])[0][0];
+     const hm={}; e.cs.forEach(c=>hm[c.n]=(hm[c.n]||0)+1); e.hops=+Object.entries(hm).sort((a,b)=>b[1]-a[1])[0][0]; });
+  const g={}; S.ep.forEach(e=>{ const o=g[e.firma]||(g[e.firma]={firma:e.firma,n:0,ep:0,cs:[]}); o.n+=e.n; o.ep++; o.cs.push(...e.cs); });
+  S.fm=Object.values(g).sort((a,b)=>b.n-a.n); S.fm.forEach(o=>{ o.rtt=med(o.cs.map(c=>c.rtt).filter(x=>x>0)); const m={}; o.cs.forEach(c=>{ const k=caminoDe(c.path); m[k]=(m[k]||0)+1; }); o.camino=Object.entries(m).sort((a,b)=>b[1]-a[1])[0][0];
+     o.ini=o.cs[0].dt; o.fin=o.cs[o.cs.length-1].dt; });
+  S.col={}; S.fm.forEach((o,k)=>S.col[o.firma]=k<8?PAL[k]:PAL[8]);
+  // comparación con el CSV
+  S.ep.forEach(e=>e.csv=null);
+}
+
+// ---------- render ----------
+function render(){
+  $('#main').classList.remove('hide'); const alcN=S.cy.filter(c=>c.alc).length;
+  $('#info').classList.remove('hide');
+  $('#info').innerHTML=`<span>Medición <b>${esc(S.msm)}</b></span><span>sonda <b>${esc(S.probe)}</b></span><span>destino <b class="mono">${esc(S.target)}</b></span><span>ciclos <b>${S.cy.length}</b> (alcanzados ${pct(alcN/S.cy.length)})</span><span>intervalo <b>${S.itv} s</b></span><span>${esc(fmt(S.cy[0].ts))} → ${esc(fmt(S.cy[S.cy.length-1].ts))} UTC</span><span>JSON: ${esc(S.file)}</span><span>CSV: <b>${S.csv?esc(S.csvName):'no cargado'}</b></span>`;
+  $('#msg').textContent='';
+  drawChart(); renderFirmas(); renderEp(); renderHops();
+}
+
+// ---- panel 1: RTT
+let CVG=null;
+function drawChart(){
+  const cv=$('#cv'), dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=300; cv.width=W*dpr; cv.height=H*dpr; const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const L=56,R=12,T=12,B=44, t0=S.cy[0].ts, t1=S.cy[S.cy.length-1].ts, v=S.view||[t0,t1], SY=H-B+6;   // SY = franja de firmas bajo el gráfico
+  const inV=S.cy.filter(c=>c.ts>=v[0]&&c.ts<=v[1]), rt=inV.filter(c=>c.rtt).map(c=>c.rtt);
+  let ymax=Math.max(1,...rt), ymin=rt.length?Math.min(...rt):0; if(ymax-ymin<1){ ymax=ymin+1; } const pad=(ymax-ymin)*.04; if(!S.log){ ymin=Math.max(0,ymin-pad); ymax+=pad; } else { ymin=Math.max(.1,ymin*.9); ymax*=1.1; }
+  const X=t=>L+(t-v[0])/(v[1]-v[0]||1)*(W-L-R), Y=r=>S.log?(T+(1-(Math.log(Math.max(r,ymin))-Math.log(ymin))/(Math.log(ymax)-Math.log(ymin)))*(H-T-B)):(T+(1-(r-ymin)/(ymax-ymin))*(H-T-B));
+  CVG={X,Y,L,R,T,B,W,H,v,SY};
+  g.strokeStyle='#e5e9f0';g.fillStyle='#5b6678';g.font='11px system-ui';g.lineWidth=1;
+  const ticks=S.log?Array.from({length:4},(_,i)=>Math.exp(Math.log(ymin)+(Math.log(ymax)-Math.log(ymin))*i/3)):Array.from({length:4},(_,i)=>ymin+(ymax-ymin)*i/3);
+  ticks.forEach(y=>{ g.beginPath();g.moveTo(L,Y(y));g.lineTo(W-R,Y(y));g.stroke(); g.fillText(y>=100?Math.round(y):y.toFixed(1),8,Y(y)+4); });
+  g.fillText('RTT al destino (ms)',8,9);
+  const nt=6; for(let i=0;i<=nt;i++){ const t=v[0]+(v[1]-v[0])*i/nt; g.fillText(fmt(t).slice(5),Math.min(X(t)-22,W-70),H-6); }
+  const main=S.fm[0]; if(main&&main.rtt){ g.setLineDash([5,4]);g.strokeStyle='#94a3b8';g.beginPath();g.moveTo(L,Y(main.rtt));g.lineTo(W-R,Y(main.rtt));g.stroke();g.setLineDash([]); }
+  if(S.selE){ g.fillStyle='rgba(245,158,11,.18)'; g.fillRect(X(S.selE.tsi),T,Math.max(2,X(S.selE.tsf)-X(S.selE.tsi)),H-T-B+16); }
+  // línea de RTT (une los ciclos alcanzados consecutivos)
+  g.strokeStyle='#2563eb';g.lineWidth=1.2;g.beginPath(); let first=true;
+  S.cy.forEach(c=>{ if(!c.rtt||c.ts<v[0]-S.itv*2||c.ts>v[1]+S.itv*2) return; const x=X(c.ts),y=Y(c.rtt); if(first){ g.moveTo(x,y); first=false; } else g.lineTo(x,y); }); g.stroke(); g.lineWidth=1;
+  // franja de firmas (rojo = sin alcance)
+  inV.forEach(c=>{ const x=X(c.ts), w=Math.max(1,(W-L-R)*S.itv/(v[1]-v[0]||1)); const on=!c.alc||S.selF==null||c.firma===S.selF; g.globalAlpha=on?1:.15; g.fillStyle=c.alc?(S.col[c.firma]||'#999'):'#dc2626'; g.fillRect(x-w/2,SY,w,9); }); g.globalAlpha=1;
+  // puntos de la firma seleccionada sobre la línea
+  if(S.selF){ g.fillStyle=S.col[S.selF]||'#111'; inV.forEach(c=>{ if(c.alc&&c.rtt&&c.firma===S.selF){ g.beginPath(); g.arc(X(c.ts),Y(c.rtt),3,0,6.3); g.fill(); } }); }
+  if(S.selC!=null){ const c=S.cy[S.selC]; if(c.ts>=v[0]&&c.ts<=v[1]){ g.strokeStyle='#111';g.lineWidth=2; if(c.rtt){ g.beginPath();g.arc(X(c.ts),Y(c.rtt),6,0,6.3);g.stroke(); } g.strokeRect(X(c.ts)-3,SY-1,6,11); g.lineWidth=1; } }
+  $('#vwin').textContent=S.view?('Ventana: '+fmt(v[0])+' → '+fmt(v[1])):'Ventana: toda la medición';
+  $('#legend').innerHTML=S.fm.slice(0,12).map(o=>`<span data-f="${esc(o.firma)}" class="${S.selF&&S.selF!==o.firma?'dim':''}"><i class="chip" style="background:${S.col[o.firma]}"></i><span class="mono">${esc(o.firma)}</span> · ${o.n}</span>`).join('')+(S.fm.length>12?`<span class="note">+${S.fm.length-12} firmas más (gris)</span>`:'')+'<span class="note" style="cursor:default"><i class="chip" style="background:#dc2626"></i>sin alcance</span>';
+  document.querySelectorAll('#legend [data-f]').forEach(s=>s.onclick=()=>{ S.selF=S.selF===s.dataset.f?null:s.dataset.f; S.selC=null; render2(); });
+}
+function render2(){ drawChart(); renderFirmas(); renderEp(); renderHops(); }
+(function(){ const cv=$('#cv'); let d0=null;
+  const px=e=>{ const r=cv.getBoundingClientRect(); return e.clientX-r.left; };
+  cv.addEventListener('mousedown',e=>{ d0=px(e); });
+  window.addEventListener('mouseup',e=>{ if(d0==null||!CVG) return; const r=cv.getBoundingClientRect(); const x1=e.clientX-r.left, a=Math.min(d0,x1), b=Math.max(d0,x1); const x0=d0; d0=null;
+    if(e.target!==cv&&Math.abs(b-a)<4) return;
+    if(b-a>=8){ const inv=x=>CVG.v[0]+(x-CVG.L)/(CVG.W-CVG.L-CVG.R)*(CVG.v[1]-CVG.v[0]); S.view=[Math.max(S.cy[0].ts,inv(a)),Math.min(S.cy[S.cy.length-1].ts,inv(b))]; S.selC=null; render2(); }
+    else { // clic: ciclo más cercano
+      let best=null,bd=1e9; S.cy.forEach(c=>{ if(c.ts<CVG.v[0]||c.ts>CVG.v[1]) return; const y=c.rtt?CVG.Y(c.rtt):CVG.SY+4, dd=Math.hypot(CVG.X(c.ts)-(x0),y-(e.clientY-r.top)); if(dd<bd){bd=dd;best=c;} });
+      if(best&&bd<14){ S.selC=best.i; S.mode='cyc'; render2(); } } });
+  $('#bReset').onclick=()=>{ S.view=null; render2(); }; $('#bLog').onclick=()=>{ S.log=!S.log; $('#bLog').classList.toggle('on',S.log); drawChart(); };
+  $('#bClr').onclick=()=>{ S.selF=null;S.selC=null;S.selE=null;S.mode='agg'; render2(); };
+  window.addEventListener('resize',()=>{ if(S.cy.length) drawChart(); }); })();
+
+// ---- panel 2: firmas y episodios
+function renderFirmas(){
+  const ref=S.fm[0]; let h='<tr><th></th><th>Firma de ingreso</th><th>Ciclos</th><th>Horas</th><th>Episodios</th><th>RTT mediano</th><th>ΔRTT vs principal</th><th>Primer → último ciclo</th><th>Camino AS/IXP más frecuente</th>'+(S.csv?'<th>CSV ingreso</th>':'')+'</tr>';
+  S.fm.forEach(o=>{ const csvF=S.csv?S.csv.filter(r=>r.ingreso===o.firma):null, cn=csvF?csvF.reduce((s,r)=>s+r.ciclos,0):0;
+    const dr=o.rtt!=null&&ref.rtt!=null&&o!==ref?((o.rtt-ref.rtt>=0?'+':'')+(o.rtt-ref.rtt).toFixed(1)+' ms'):'—';
+    const cmp=!S.csv?'':(csvF.length===o.ep&&cn===o.n?'<span class="tag ok">coincide · '+csvF.length+' ep. / '+cn+' ciclos</span>':'<span class="tag bad">CSV: '+csvF.length+' ep. / '+cn+' ciclos</span>');
+    h+=`<tr class="clk ${S.selF===o.firma?'sel':''}" data-f="${esc(o.firma)}"><td><i class="chip" style="background:${S.col[o.firma]}"></i></td><td class="mono">${esc(o.firma)}</td><td>${o.n}</td><td>${(o.n*S.itv/3600).toFixed(1)}</td><td>${o.ep}</td><td>${f1(o.rtt)} ms</td><td>${dr}</td><td>${esc(o.ini.slice(5,16))} → ${esc(o.fin.slice(5,16))}</td><td class="c" style="color:#1c2330">${esc(o.camino)}</td>${S.csv?'<td>'+cmp+'</td>':''}</tr>`; });
+  $('#tFirmas').innerHTML=h;
+  document.querySelectorAll('#tFirmas tr[data-f]').forEach(r=>r.onclick=()=>{ S.selF=S.selF===r.dataset.f?null:r.dataset.f; S.selC=null; S.selE=null; render2(); });
+  if(S.csv){ // resumen episodio a episodio
+    const key=(a,b,c,d)=>a+'|'+b+'|'+c+'|'+d, cs=new Map(S.csv.map(r=>[key(r.inicio,r.fin,r.ciclos,r.ingreso),r])); let ok=0; const usados=new Set();
+    S.ep.forEach(e=>{ const k=key(e.ini,e.fin,e.n,e.firma), r=cs.get(k); e.csv=r?(r.rtt!=null&&e.rtt!=null&&Math.abs(r.rtt-e.rtt)>0.11?'rtt':'ok'):'no'; if(r){ usados.add(k); ok++; } });
+    const sobra=S.csv.filter(r=>!usados.has(key(r.inicio,r.fin,r.ciclos,r.ingreso)));
+    $('#csvResumen').innerHTML=`Comparación con <b>${esc(S.csvName)}</b>: <span class="tag ${ok===S.ep.length&&!sobra.length?'ok':'bad'}">${ok} de ${S.ep.length} episodios del JSON coinciden con el CSV</span> (${S.csv.length} filas en el CSV).`+(sobra.length?` Filas del CSV sin equivalente en el JSON: ${sobra.slice(0,6).map(r=>esc(r.inicio+' → '+r.fin+' · '+r.ciclos+' ciclos')).join('; ')}${sobra.length>6?'…':''}.`:''); }
+  else $('#csvResumen').innerHTML='<span class="note">Cargue el ingreso_*.csv para compararlo episodio a episodio con lo que se recalcula desde el JSON.</span>';
+}
+function renderEp(){
+  const only=$('#chkVista').checked&&S.view, list=S.ep.filter(e=>(!S.selF||e.firma===S.selF)&&(!only||(e.tsf>=S.view[0]&&e.tsi<=S.view[1])));
+  let h='<tr><th>#</th><th>Inicio</th><th>Fin</th><th>Ciclos</th><th>Firma</th><th>RTT</th><th>Hops</th><th>Camino AS/IXP</th>'+(S.csv?'<th>CSV</th>':'')+'</tr>';
+  list.forEach(e=>{ const k=S.ep.indexOf(e)+1, st=e.csv==='ok'?'<span class="tag ok">coincide</span>':e.csv==='rtt'?'<span class="tag bad">RTT distinto</span>':e.csv==='no'?'<span class="tag bad">no está en el CSV</span>':'';
+    h+=`<tr class="clk ${S.selE===e?'sel':''}" data-k="${k-1}"><td>${k}</td><td>${esc(e.ini)}</td><td>${esc(e.fin)}</td><td>${e.n}</td><td class="mono"><i class="chip" style="background:${S.col[e.firma]}"></i>${esc(e.firma)}</td><td>${f1(e.rtt)}</td><td>${e.hops}</td><td class="c" style="color:#1c2330">${esc(e.camino)}</td>${S.csv?'<td>'+st+'</td>':''}</tr>`; });
+  $('#tEp').innerHTML=h; $('#chkVista').onchange=renderEp;
+  document.querySelectorAll('#tEp tr[data-k]').forEach(r=>r.onclick=()=>{ const e=S.ep[+r.dataset.k]; S.selE=S.selE===e?null:e; S.selC=null; if(S.selE){ const m=Math.max(S.itv*6,(e.tsf-e.tsi)*.6); S.view=[Math.max(S.cy[0].ts,e.tsi-m),Math.min(S.cy[S.cy.length-1].ts,e.tsf+m)]; } render2(); });
+}
+
+// ---- panel 3: hops
+function renderHops(){
+  $('#bAgg').classList.toggle('on',S.mode==='agg'); $('#bCyc').classList.toggle('on',S.mode==='cyc');
+  let h='', note='';
+  if(S.mode==='cyc'&&S.selC!=null){ const c=S.cy[S.selC], p=c.path, fi=c.alc?c.firma.split(' > '):[];
+    let death=-1; if(!c.alc){ for(let q=p.length-1;q>=0;q--) if(p[q].ip){death=q;break;} }
+    $('#hsel').innerHTML=`Ciclo <b>${esc(c.dt)}</b> UTC · ${c.n} hops · ${c.alc?'alcanzado':'<span class="tag bad">NO alcanzado</span>'} · firma <span class="mono">${esc(c.firma)}</span>`;
+    h='<tr><th>hop</th><th>IP</th><th>AS / IXP</th><th>hostname</th><th>RTT ms</th><th></th></tr>';
+    p.forEach((x,j)=>{ const t=x.ip?tokH(x):'', cls=!x.ip?'<span class="silent">sin respuesta</span>':(t?esc(t):(esPriv(x.ip)?'<span class="silent">privado</span>':'<span class="silent">sin AS/IXP</span>'));
+      const isF=c.alc&&x.ip&&fi.includes(x.ip)&&j<p.length-1; h+=`<tr class="${isF?'sel':''}"><td>${x.hop??j+1}</td><td class="mono">${x.ip?esc(x.ip):'*'}</td><td>${cls}</td><td class="c">${esc(x.hostname||'')}</td><td>${x.rtt!=null&&x.rtt>0?x.rtt:''}</td><td>${isF?'<span class="tag sig">firma</span>':''}${j===death?'<span class="tag bad">último con respuesta</span>':''}${c.alc&&j===p.length-1?'<span class="tag ok">destino</span>':''}</td></tr>`; });
+    note='Fila resaltada = hops que forman la firma de ingreso de este ciclo. Use ◀ ▶ para recorrer los ciclos.';
+  } else {
+    let use=S.cy.filter(c=>c.alc); if(S.selF) use=use.filter(c=>c.firma===S.selF);
+    const v=S.selE?[S.selE.tsi,S.selE.tsf]:S.view; if(v) use=use.filter(c=>c.ts>=v[0]&&c.ts<=v[1]);
+    $('#hsel').innerHTML=`Agregado de <b>${use.length}</b> ciclos alcanzados`+(S.selF?` con la firma <span class="mono">${esc(S.selF)}</span>`:'')+(v?' en la ventana '+fmt(v[0])+' → '+fmt(v[1]):' de toda la medición');
+    if(!use.length){ $('#tHops').innerHTML=''; $('#hnote').textContent='No hay ciclos con esa selección.'; return; }
+    const byL={}; use.forEach(c=>(byL[c.n]=byL[c.n]||[]).push(c)); const ls=Object.entries(byL).sort((a,b)=>b[1].length-a[1].length), L=+ls[0][0], cy=ls[0][1], N=cy.length, fi=S.selF?S.selF.split(' > '):null;
+    h='<tr><th>hop</th><th>IP más frecuente</th><th>AS / IXP</th><th>hostname</th><th>% ciclos</th><th>otras IP</th><th>RTT ms</th><th></th></tr>';
+    for(let j=0;j<L;j++){ const m={}; cy.forEach(c=>{ const x=c.path[j]; const k=x&&x.ip?x.ip:'*'; (m[k]=m[k]||[]).push(c.path[j]); });
+      const e=Object.entries(m).sort((a,b)=>b[1].length-a[1].length), [ip,arr]=e[0], x=arr[0], t=ip!=='*'?tokH(x):'';
+      const cls=ip==='*'?'<span class="silent">sin respuesta</span>':(t?esc(t):(esPriv(ip)?'<span class="silent">privado</span>':'<span class="silent">sin AS/IXP</span>'));
+      const rr=med(arr.map(y=>y.rtt).filter(r=>r>0)), otras=e.slice(1,3).map(q=>esc(q[0])+' ('+pct(q[1].length/N)+')').join(', ')+(e.length>3?' …':'');
+      const isF=fi&&ip!=='*'&&fi.includes(ip)&&j<L-1;
+      h+=`<tr class="${isF?'sel':''}"><td>${j+1}</td><td class="mono">${esc(ip)}</td><td>${cls}</td><td class="c">${esc((arr.find(y=>y.hostname)||{}).hostname||'')}</td><td>${pct(arr.length/N)}</td><td class="mono" style="font-size:11px">${otras}</td><td>${f1(rr)}</td><td>${isF?'<span class="tag sig">firma</span>':''}${j===L-1?'<span class="tag ok">destino</span>':''}</td></tr>`; }
+    note=`Se usa la longitud más frecuente de la selección (${L} hops: ${N} de ${use.length} ciclos)`+(ls.length>1?'; otras longitudes: '+ls.slice(1,5).map(x=>x[0]+' hops ×'+x[1].length).join(', '):'')+'. En cada posición se muestra la IP que más veces respondió. '+(fi?'Resaltado: hops de la firma seleccionada.':'Seleccione una firma para ver cuáles hops la forman.');
+  }
+  $('#tHops').innerHTML=h; $('#hnote').textContent=note;
+}
+$('#bAgg').onclick=()=>{ S.mode='agg'; renderHops(); };
+$('#bCyc').onclick=()=>{ if(S.selC==null){ const v=S.view||[S.cy[0].ts,S.cy[S.cy.length-1].ts], c=S.cy.find(c=>c.ts>=v[0]); S.selC=c?c.i:0; } S.mode='cyc'; render2(); };
+const step=d=>{ if(S.selC==null) return; let i=S.selC+d; if(i<0||i>=S.cy.length) return; S.selC=i; S.mode='cyc'; const c=S.cy[i]; if(S.view&&(c.ts<S.view[0]||c.ts>S.view[1])){ const w=S.view[1]-S.view[0]; S.view=[Math.max(S.cy[0].ts,c.ts-w/2),Math.min(S.cy[S.cy.length-1].ts,c.ts+w/2)]; } render2(); };
+$('#bPrev').onclick=()=>step(-1); $('#bNext').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{ if(S.mode==='cyc'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!/input|textarea/i.test(e.target.tagName)){ step(e.key==='ArrowLeft'?-1:1); e.preventDefault(); } });
+
+// ---------- entrada de archivos ----------
+function leer(files){ [...files].forEach(f=>{ const r=new FileReader(); r.onload=()=>{ const n=f.name.toLowerCase(); if(n.endsWith('.json')) cargarJSON(r.result,f.name); else if(n.endsWith('.csv')) cargarCSV(r.result,f.name); else $('#msg').textContent='Tipo de archivo no reconocido: '+f.name; }; r.readAsText(f); }); }
+$('#fjson').onchange=e=>leer(e.target.files); $('#fcsv').onchange=e=>leer(e.target.files);
+const dz=$('#drop'); ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.add('over'); })); ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{ e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop',e=>leer(e.dataTransfer.files));
+window.__S=S;
+</script></body></html>
