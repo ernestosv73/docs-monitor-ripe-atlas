@@ -183,7 +183,9 @@ No cuentan como ciegos:
   | 12 – 14 | `2802:2:4fff:…` | 18747 | `AS18747` |
   | 16 | destino | 27678 | `AS27678` |
 
-  Entre `AS16814` y `AS6762`, y entre `AS6762` y `AS52468`, hay hops silenciosos. Podría haber otro AS intermedio que no se ve, y eso es lo que significa un ciego. Como pasa en los 11 ciclos, el CLI muestra `[CIEGOS 11/11 = 100.00%]`. En cambio, el camino principal de la misma sonda (tramo #5, 524 ciclos) casi no tiene silencios entre tokens distintos: `[CIEGOS 6/524 = 1.15%]`. (El hop 6 es el hop estructural de esta sonda y no se cuenta como ciego.)
+  Entre `AS16814` y `AS6762`, y entre `AS6762` y `AS52468`, hay hops silenciosos. Podría haber otro AS intermedio que no se ve, eso es lo que significa un ciego. Como pasa en los 11 ciclos, el CLI muestra `[CIEGOS 11/11 = 100.00%]`. En cambio, el camino principal de la misma sonda (tramo #5, 524 ciclos) casi no tiene silencios entre tokens distintos: `[CIEGOS 6/524 = 1.15%]`. (El hop 6 es el hop estructural de esta sonda y no se cuenta como ciego.)
+
+  [Comprobaciones en visor sonda 1005178](./path_216630138/1005178.html) 
   
 - **Variante con el tiempo (sonda 64447).** El hop 7, el router de NIC (`2001:1398:32:177::31`, sin ASN), responde hasta el 10-20 04:33. Desde las 05:03 queda en silencio y deja un `*` entre `AS14259` y el destino `AS27678`. Sus tramos pasan de ~0 % a ~100 % de ciegos aunque el camino AS no cambia. Este caso se retoma en la sección 11.
  
