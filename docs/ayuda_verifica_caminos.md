@@ -39,7 +39,8 @@ Un mismo número de sonda puede aparecer en varias mediciones (30192 está en 21
 | 12-10 05:33 → 12-24 (354 h, hasta el final) | `AS52341 -> IXP:PIT Sant -> AS18747 -> AS27678` | 9 | **ALTERNA_ESTRUCTURAL** |
 
 ---
-
+[omprobaciones en visor sonda 65242](docs/path_216630138/65242.html) 
+---
 ## 3. Conceptos de base
 
 | Concepto | Definición |
