@@ -332,7 +332,7 @@ Su camino es `IXP:PIT Sant -> AS52304`. Antes y después (9 hops) era `AS14259 -
 - En la comparación entre sondas, el origen se dibuja con el AS real de la sonda y el acceso hacia el primer token se muestra con una arista punteada gris. Además, el nivel N3 (que ignora los IXP) ve esta ventana como `DIRECTO` antes, durante y después: el cambio solo se distingue en N2.
 - La firma de ingreso también lo confirma (`192.168.227.78 > 45.68.16.208`, 23 h, 11,1 ms; sección 11).
 
-[Comprobaciones en visor RTT - Ingresos](visor_trazas.html). Cargar los archivos traceroutes_msm223088523_prb30192_all_20261228T031114.json
+[Comprobaciones en visor RTT - Ingresos](visor_trazas.html). Cargar los archivos *traceroutes_msm223088523_prb30192_all_20261228T031114.json* e *ingreso_msm223088523_probe30192.csv*
 
 ### 12.2 Bucle de ruteo de la sonda 65724 (msm 223088559, destino `a.nic.cl`, IPv6)
 
