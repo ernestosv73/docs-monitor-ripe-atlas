@@ -306,6 +306,8 @@ La salida lista cada firma con sus horas acumuladas, sus episodios, su RTT media
 
 **Cuándo usarla:** para confirmar o explicar un cambio. Sirve como segunda opinión cuando el camino AS no muestra el cambio (hops silenciosos, IXP, routers de NIC distintos) o cuando el RTT cambia sin que cambie el camino. Los bloques de ingreso de menos de 4 ciclos se cuentan pero no se listan en el CLI.
 
+[Comprobaciones en visor RTT - Ingresos](visor_trazas.html). Cargar los archivos *traceroutes_msm216630138_prb64447_all_20261227T052637.json* e *ingreso_msm216630138_probe64447.csv*
+
 ---
 
 ## 12. Casos especiales
