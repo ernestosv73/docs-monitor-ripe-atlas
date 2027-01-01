@@ -344,6 +344,8 @@ Su camino es `IXP:PIT Sant -> AS52304`. Antes y después (9 hops) era `AS14259 -
 - Aparece en el bloque *Target sin destino*, como un corte más. Hay que mirar si el tramo tiene `ciclos_bucle > 0` para saber si fue bucle.
 - El consolidado #5 de 65724 abarca 1611 h y junta dos bloques de igual camino, con el bucle de 174 h entre ellos: la duración incluye el bucle.
 
+[Comprobaciones en visor sonda 65724](./path_223088559/65724.html) 
+
 **Un mismo bucle en varias sondas.** El 10-19 21:04 el mismo bucle afectó a otras sondas en la 223088559. 65724 lo sufrió durante 5 ciclos (1 h), y 10661, 30192 y 60598 durante 60 ciclos (15 h), todos con 32 hops. El inicio coincide al minuto en las cuatro sondas, lo que apunta a una causa en la red y no en una sonda en particular.
 
 ---
