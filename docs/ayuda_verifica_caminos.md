@@ -332,6 +332,8 @@ Su camino es `IXP:PIT Sant -> AS52304`. Antes y después (9 hops) era `AS14259 -
 - En la comparación entre sondas, el origen se dibuja con el AS real de la sonda y el acceso hacia el primer token se muestra con una arista punteada gris. Además, el nivel N3 (que ignora los IXP) ve esta ventana como `DIRECTO` antes, durante y después: el cambio solo se distingue en N2.
 - La firma de ingreso también lo confirma (`192.168.227.78 > 45.68.16.208`, 23 h, 11,1 ms; sección 11).
 
+[Comprobaciones en visor RTT - Ingresos](visor_trazas.html). Cargar los archivos traceroutes_msm223088523_prb30192_all_20261228T031114.json
+
 ### 12.2 Bucle de ruteo de la sonda 65724 (msm 223088559, destino `a.nic.cl`, IPv6)
 
 **Qué se observa.** Del 2026-12-03 20:19 al 12-11 02:04, la sonda 65724 tiene 696 ciclos consecutivos (unas 174 h) con la traza llegando a **32 hops**, que es el TTL máximo. Los últimos hops que responden alternan siempre entre dos direcciones: `2800:160:3e8:a::4` y `a::1`, ambas de Gtd (AS14259). Es el tramo #14 de esa sonda, clasificado como `sostenido_sin_alcance`, y su columna `ciclos_bucle` vale 696.
